@@ -1,6 +1,7 @@
 using Infrastructure;
 using Application;
 using Api.Modules.Errors;
+using Api.Modules;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,8 +13,10 @@ builder.Services.AddSwaggerGen();
 
 builder.Services.AddApplicationServices();
 builder.Services.AddInfrastructureServices(builder.Configuration);
+builder.Services.AddApiServices();
 
 var app = builder.Build();
+await app.InitialiseDatabaseAsync();
 
 if (app.Environment.IsDevelopment())
 {
@@ -22,6 +25,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseCors(SetupModule.CorsPolicyName);
 
 app.UseAuthorization();
 
