@@ -1,7 +1,13 @@
 ﻿namespace Domain.Realms;
+using Domain.Creatures;
 
 public class Realm
 {
+    private readonly List<Creature> _creatures = [];
+
+    public IReadOnlyCollection<Creature> Creatures =>
+        _creatures.AsReadOnly();
+    
     private Realm()
     {
         Id = RealmId.Empty();

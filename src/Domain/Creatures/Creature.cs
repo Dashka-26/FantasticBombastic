@@ -1,5 +1,6 @@
 ﻿using Domain.CreatureImages;
 using Domain.Realms;
+using Domain.LoreRecords;
 
 namespace Domain.Creatures;
 
@@ -16,6 +17,11 @@ public class Creature
 
     public ICollection<CreatureCategory> Categories { get; private set; } = [];
     public ICollection<CreatureImage> Images { get; private set; } = [];
+    
+    private readonly List<LoreRecord> _loreRecords = [];
+
+    public IReadOnlyCollection<LoreRecord> LoreRecords =>
+        _loreRecords.AsReadOnly();
 
     private Creature(
         CreatureId id,

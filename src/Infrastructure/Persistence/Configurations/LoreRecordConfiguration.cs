@@ -40,7 +40,7 @@ public sealed class LoreRecordConfiguration
             .IsRequired();
 
         builder.HasOne<Creature>()
-            .WithMany()
+            .WithMany(creature => creature.LoreRecords)
             .HasForeignKey(record => record.CreatureId)
             .OnDelete(DeleteBehavior.Cascade);
     }

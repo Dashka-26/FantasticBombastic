@@ -1,7 +1,13 @@
 ﻿namespace Domain.Categories;
+using Domain.Creatures;
 
 public class Category
 {
+    private readonly List<CreatureCategory> _creatures = [];
+
+    public IReadOnlyCollection<CreatureCategory> Creatures =>
+        _creatures.AsReadOnly();
+    
     private Category()
     {
         Id = CategoryId.Empty();
