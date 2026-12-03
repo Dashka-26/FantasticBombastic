@@ -1,7 +1,8 @@
-using Infrastructure;
-using Application;
-using Api.Modules.Errors;
+using Api.Middleware;
 using Api.Modules;
+using Api.Modules.Errors;
+using Application;
+using Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,7 +17,10 @@ builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddApiServices();
 
 var app = builder.Build();
+
 await app.InitialiseDatabaseAsync();
+
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {
