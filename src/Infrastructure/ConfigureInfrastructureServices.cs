@@ -1,7 +1,9 @@
 ﻿using Application.Common.Interfaces.Queries;
 using Application.Common.Interfaces.Repositories;
+using Application.Common.Interfaces.Services;
 using Infrastructure.Persistence;
 using Infrastructure.Persistence.Repositories;
+using Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -32,6 +34,8 @@ public static class ConfigureInfrastructureServices
 
         services.AddScoped<ILoreRecordRepository, LoreRecordRepository>();
         services.AddScoped<ILoreRecordQueries, LoreRecordQueries>();
+
+        services.AddScoped<IWriteFailureHandler, WriteFailureHandler>();
 
         return services;
     }

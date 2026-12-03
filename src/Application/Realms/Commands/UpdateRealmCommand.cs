@@ -1,4 +1,5 @@
 ﻿using Application.Common.Interfaces.Repositories;
+using Application.Common.Interfaces.Services;
 using Application.Realms.Exceptions;
 using Domain.Realms;
 using LanguageExt;
@@ -15,10 +16,9 @@ public sealed record UpdateRealmCommand(
     : IRequest<Either<RealmException, Realm>>;
 
 public sealed class UpdateRealmCommandHandler(
-    IRealmRepository repository)
-    : IRequestHandler<
-        UpdateRealmCommand,
-        Either<RealmException, Realm>>
+    IRealmRepository repository,
+    IWriteFailureHandler failureHandler)
+    : IRequestHandler<UpdateRealmCommand, Either<RealmException, Realm>>
 {
     public async Task<Either<RealmException, Realm>> Handle(
         UpdateRealmCommand request,
@@ -48,7 +48,10 @@ public sealed class UpdateRealmCommandHandler(
         catch (Exception exception)
         {
             return Left<RealmException, Realm>(
-                new RealmUnhandledException(exception));
+                failureHandler.ForRealm(
+                    exception,
+                    request.Id,
+                    request.Name));
         }
     }
 

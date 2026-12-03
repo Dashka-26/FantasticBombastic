@@ -1,4 +1,5 @@
 ﻿using Application.Common.Interfaces.Repositories;
+using Application.Common.Interfaces.Services;
 using Application.LoreRecords.Exceptions;
 using Domain.Creatures;
 using Domain.LoreRecords;
@@ -15,7 +16,8 @@ public sealed record CreateLoreRecordCommand(
     : IRequest<Either<LoreRecordException, LoreRecord>>;
 
 public sealed class CreateLoreRecordCommandHandler(
-    ILoreRecordRepository repository)
+    ILoreRecordRepository repository,
+    IWriteFailureHandler failureHandler)
     : IRequestHandler<
         CreateLoreRecordCommand,
         Either<LoreRecordException, LoreRecord>>
@@ -46,7 +48,10 @@ public sealed class CreateLoreRecordCommandHandler(
         catch (Exception exception)
         {
             return Left<LoreRecordException, LoreRecord>(
-                new LoreRecordUnhandledException(exception));
+                failureHandler.ForLoreRecord(
+                    exception,
+                    request.CreatureId,
+                    LoreRecordId.Empty()));
         }
     }
 

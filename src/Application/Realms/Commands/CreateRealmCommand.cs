@@ -1,4 +1,5 @@
 ﻿using Application.Common.Interfaces.Repositories;
+using Application.Common.Interfaces.Services;
 using Application.Realms.Exceptions;
 using Domain.Realms;
 using LanguageExt;
@@ -14,10 +15,9 @@ public sealed record CreateRealmCommand(
     : IRequest<Either<RealmException, Realm>>;
 
 public sealed class CreateRealmCommandHandler(
-    IRealmRepository repository)
-    : IRequestHandler<
-        CreateRealmCommand,
-        Either<RealmException, Realm>>
+    IRealmRepository repository,
+    IWriteFailureHandler failureHandler)
+    : IRequestHandler<CreateRealmCommand, Either<RealmException, Realm>>
 {
     public async Task<Either<RealmException, Realm>> Handle(
         CreateRealmCommand request,
@@ -33,8 +33,7 @@ public sealed class CreateRealmCommandHandler(
                 .Match<Task<Either<RealmException, Realm>>>(
                     Some: _ => Task.FromResult(
                         Left<RealmException, Realm>(
-                            new RealmAlreadyExistsException(
-                                request.Name))),
+                            new RealmAlreadyExistsException(request.Name))),
                     None: async () =>
                     {
                         var realm = Realm.New(
@@ -45,8 +44,7 @@ public sealed class CreateRealmCommandHandler(
 
                         repository.Add(realm);
 
-                        await repository.SaveChangesAsync(
-                            cancellationToken);
+                        await repository.SaveChangesAsync(cancellationToken);
 
                         return Right<RealmException, Realm>(realm);
                     });
@@ -59,7 +57,10 @@ public sealed class CreateRealmCommandHandler(
         catch (Exception exception)
         {
             return Left<RealmException, Realm>(
-                new RealmUnhandledException(exception));
+                failureHandler.ForRealm(
+                    exception,
+                    RealmId.Empty(),
+                    request.Name));
         }
     }
 }

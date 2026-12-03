@@ -1,5 +1,6 @@
 ﻿using Application.Categories.Exceptions;
 using Application.Common.Interfaces.Repositories;
+using Application.Common.Interfaces.Services;
 using Domain.Categories;
 using LanguageExt;
 using MediatR;
@@ -11,7 +12,8 @@ public sealed record CreateCategoryCommand(string Name)
     : IRequest<Either<CategoryException, Category>>;
 
 public sealed class CreateCategoryCommandHandler(
-    ICategoryRepository repository)
+    ICategoryRepository repository,
+    IWriteFailureHandler failureHandler)
     : IRequestHandler<
         CreateCategoryCommand,
         Either<CategoryException, Category>>
@@ -55,7 +57,10 @@ public sealed class CreateCategoryCommandHandler(
         catch (Exception exception)
         {
             return Left<CategoryException, Category>(
-                new CategoryUnhandledException(exception));
+                failureHandler.ForCategory(
+                    exception,
+                    CategoryId.Empty(),
+                    request.Name));
         }
     }
 }

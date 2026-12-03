@@ -1,5 +1,6 @@
 ﻿using Application.Categories.Exceptions;
 using Application.Common.Interfaces.Repositories;
+using Application.Common.Interfaces.Services;
 using Domain.Categories;
 using LanguageExt;
 using MediatR;
@@ -12,7 +13,8 @@ public sealed record DeleteCategoryCommand(CategoryId Id)
     : IRequest<Either<CategoryException, Unit>>;
 
 public sealed class DeleteCategoryCommandHandler(
-    ICategoryRepository repository)
+    ICategoryRepository repository,
+    IWriteFailureHandler failureHandler)
     : IRequestHandler<
         DeleteCategoryCommand,
         Either<CategoryException, Unit>>
@@ -44,7 +46,9 @@ public sealed class DeleteCategoryCommandHandler(
         catch (Exception exception)
         {
             return Left<CategoryException, Unit>(
-                new CategoryUnhandledException(exception));
+                failureHandler.ForCategory(
+                    exception,
+                    request.Id));
         }
     }
 

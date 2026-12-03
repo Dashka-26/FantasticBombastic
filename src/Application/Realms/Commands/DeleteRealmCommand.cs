@@ -1,4 +1,5 @@
 ﻿using Application.Common.Interfaces.Repositories;
+using Application.Common.Interfaces.Services;
 using Application.Realms.Exceptions;
 using Domain.Realms;
 using LanguageExt;
@@ -12,10 +13,9 @@ public sealed record DeleteRealmCommand(RealmId Id)
     : IRequest<Either<RealmException, Unit>>;
 
 public sealed class DeleteRealmCommandHandler(
-    IRealmRepository repository)
-    : IRequestHandler<
-        DeleteRealmCommand,
-        Either<RealmException, Unit>>
+    IRealmRepository repository,
+    IWriteFailureHandler failureHandler)
+    : IRequestHandler<DeleteRealmCommand, Either<RealmException, Unit>>
 {
     public async Task<Either<RealmException, Unit>> Handle(
         DeleteRealmCommand request,
@@ -44,7 +44,7 @@ public sealed class DeleteRealmCommandHandler(
         catch (Exception exception)
         {
             return Left<RealmException, Unit>(
-                new RealmUnhandledException(exception));
+                failureHandler.ForRealm(exception, request.Id));
         }
     }
 

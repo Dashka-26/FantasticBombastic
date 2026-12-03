@@ -1,4 +1,5 @@
 ﻿using Application.Common.Interfaces.Repositories;
+using Application.Common.Interfaces.Services;
 using Application.LoreRecords.Exceptions;
 using Domain.Creatures;
 using Domain.LoreRecords;
@@ -15,7 +16,8 @@ public sealed record DeleteLoreRecordCommand(
     : IRequest<Either<LoreRecordException, Unit>>;
 
 public sealed class DeleteLoreRecordCommandHandler(
-    ILoreRecordRepository repository)
+    ILoreRecordRepository repository,
+    IWriteFailureHandler failureHandler)
     : IRequestHandler<
         DeleteLoreRecordCommand,
         Either<LoreRecordException, Unit>>
@@ -50,7 +52,10 @@ public sealed class DeleteLoreRecordCommandHandler(
         catch (Exception exception)
         {
             return Left<LoreRecordException, Unit>(
-                new LoreRecordUnhandledException(exception));
+                failureHandler.ForLoreRecord(
+                    exception,
+                    request.CreatureId,
+                    request.RecordId));
         }
     }
 
