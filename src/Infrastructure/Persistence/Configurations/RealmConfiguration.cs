@@ -1,4 +1,5 @@
 ﻿using Domain.Realms;
+using Infrastructure.Persistence.Converters;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -16,7 +17,8 @@ public sealed class RealmConfiguration
         builder.Property(realm => realm.Id)
             .HasConversion(
                 id => id.Value,
-                value => new RealmId(value));
+                value => new RealmId(value))
+            .ValueGeneratedNever();
 
         builder.Property(realm => realm.Name)
             .HasMaxLength(255)
@@ -30,9 +32,11 @@ public sealed class RealmConfiguration
             .IsRequired();
 
         builder.Property(realm => realm.CreatedAt)
+            .HasConversion(new DateTimeUtcConverter())
             .IsRequired();
 
-        builder.Property(realm => realm.UpdatedAt);
+        builder.Property(realm => realm.UpdatedAt)
+            .HasConversion(new DateTimeUtcConverter());
 
         builder.OwnsOne(realm => realm.Attributes, attributes =>
         {
@@ -43,10 +47,14 @@ public sealed class RealmConfiguration
 
             attributes.Property(attribute => attribute.MagicDensity);
 
-            attributes.Property(attribute => attribute.IsAccessibleToHumans);
+            attributes.Property(attribute =>
+                attribute.IsAccessibleToHumans);
         });
 
         builder.Navigation(realm => realm.Attributes)
             .IsRequired();
+
+        builder.Navigation(realm => realm.Creatures)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }
