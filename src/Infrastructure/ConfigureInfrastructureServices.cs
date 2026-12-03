@@ -30,6 +30,9 @@ public static class ConfigureInfrastructureServices
         services.AddScoped<IRealmRepository, RealmRepository>();
         services.AddScoped<IRealmQueries, RealmQueries>();
 
+        services.AddScoped<ILoreRecordRepository, LoreRecordRepository>();
+        services.AddScoped<ILoreRecordQueries, LoreRecordQueries>();
+
         return services;
     }
 }
