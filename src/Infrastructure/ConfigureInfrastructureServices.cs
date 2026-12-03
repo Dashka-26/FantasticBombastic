@@ -27,6 +27,8 @@ public static class ConfigureInfrastructureServices
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<ICategoryQueries, CategoryQueries>();
 
+        services.AddScoped<IRealmRepository, RealmRepository>();
+
         return services;
     }
 }
