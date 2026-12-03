@@ -5,26 +5,35 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Infrastructure.Persistence.Configurations;
 
-public class CreatureCategoriesConfiguration : IEntityTypeConfiguration<CreatureCategory>
+public class CreatureCategoriesConfiguration
+    : IEntityTypeConfiguration<CreatureCategory>
 {
     public void Configure(EntityTypeBuilder<CreatureCategory> builder)
     {
-        builder.HasKey(x => new { x.CreatureId, x.CategoryId });
+        builder.HasKey(link => new
+        {
+            link.CreatureId,
+            link.CategoryId
+        });
 
-        builder.Property(x => x.CreatureId)
-            .HasConversion(x => x.Value, x => new CreatureId(x));
+        builder.Property(link => link.CreatureId)
+            .HasConversion(
+                id => id.Value,
+                value => new CreatureId(value));
 
-        builder.Property(x => x.CategoryId)
-            .HasConversion(x => x.Value, x => new CategoryId(x));
+        builder.Property(link => link.CategoryId)
+            .HasConversion(
+                id => id.Value,
+                value => new CategoryId(value));
 
-        builder.HasOne(x => x.Creature)
-            .WithMany(x => x.Categories)
-            .HasForeignKey(x => x.CreatureId)
+        builder.HasOne(link => link.Creature)
+            .WithMany(creature => creature.Categories)
+            .HasForeignKey(link => link.CreatureId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder.HasOne(x => x.Category)
-            .WithMany()
-            .HasForeignKey(x => x.CategoryId)
+        builder.HasOne(link => link.Category)
+            .WithMany(category => category.Creatures)
+            .HasForeignKey(link => link.CategoryId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

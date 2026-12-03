@@ -1,6 +1,11 @@
-﻿using Microsoft.AspNetCore.Mvc.Testing;
+﻿using Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.Extensions.Configuration;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Testcontainers.PostgreSql;
 using Xunit;
 
@@ -18,24 +23,33 @@ public sealed class IntegrationTestWebFactory
         await _database.StartAsync();
     }
 
-    public new async Task DisposeAsync()
+    async Task IAsyncLifetime.DisposeAsync()
     {
-        await _database.DisposeAsync();
-        Dispose();
+        try
+        {
+            await base.DisposeAsync();
+        }
+        finally
+        {
+            await _database.DisposeAsync();
+        }
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
 
-        builder.ConfigureAppConfiguration((_, configuration) =>
+        builder.ConfigureTestServices(services =>
         {
-            configuration.AddInMemoryCollection(
-                new Dictionary<string, string?>
-                {
-                    ["ConnectionStrings:DefaultConnection"] =
-                        _database.GetConnectionString()
-                });
+            services.RemoveAll<ApplicationDbContext>();
+            services.RemoveAll<DbContextOptions<ApplicationDbContext>>();
+            services.RemoveAll<
+                IDbContextOptionsConfiguration<ApplicationDbContext>>();
+
+            services.AddDbContext<ApplicationDbContext>(options =>
+                options
+                    .UseNpgsql(_database.GetConnectionString())
+                    .UseSnakeCaseNamingConvention());
         });
     }
 }

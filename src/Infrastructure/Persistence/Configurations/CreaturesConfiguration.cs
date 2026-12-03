@@ -10,39 +10,51 @@ public class CreaturesConfiguration : IEntityTypeConfiguration<Creature>
 {
     public void Configure(EntityTypeBuilder<Creature> builder)
     {
-        builder.HasKey(x => x.Id);
-        builder.Property(x => x.Id)
-            .HasConversion(x => x.Value, x => new CreatureId(x));
+        builder.HasKey(creature => creature.Id);
 
-        builder.Property(x => x.Title)
+        builder.Property(creature => creature.Id)
+            .HasConversion(
+                id => id.Value,
+                value => new CreatureId(value));
+
+        builder.Property(creature => creature.Title)
             .HasColumnType("varchar(255)")
             .IsRequired();
-        builder.HasIndex(x => x.Title)
+
+        builder.HasIndex(creature => creature.Title)
             .IsUnique();
 
-        builder.Property(x => x.Description)
+        builder.Property(creature => creature.Description)
             .HasColumnType("varchar(500)")
             .IsRequired();
 
-        builder.Property(x => x.RealmId)
-            .HasConversion(x => x.Value, x => new RealmId(x))
+        builder.Property(creature => creature.RealmId)
+            .HasConversion(
+                id => id.Value,
+                value => new RealmId(value))
             .IsRequired();
 
-        builder.HasOne(x => x.Realm)
-            .WithMany()
-            .HasForeignKey(x => x.RealmId)
+        builder.HasOne(creature => creature.Realm)
+            .WithMany(realm => realm.Creatures)
+            .HasForeignKey(creature => creature.RealmId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.Property(x => x.CreatedAt)
+        builder.Property(creature => creature.CreatedAt)
             .HasConversion(new DateTimeUtcConverter())
             .HasDefaultValueSql("timezone('utc', now())")
             .IsRequired();
 
-        builder.Property(x => x.UpdatedAt)
+        builder.Property(creature => creature.UpdatedAt)
             .HasConversion(
-                x => x.HasValue ? x.Value.ToUniversalTime() : (DateTime?)null,
-                x => x.HasValue ? DateTime.SpecifyKind(x.Value, DateTimeKind.Utc) : (DateTime?)null);
+                value => value.HasValue
+                    ? value.Value.ToUniversalTime()
+                    : (DateTime?)null,
+                value => value.HasValue
+                    ? DateTime.SpecifyKind(value.Value, DateTimeKind.Utc)
+                    : (DateTime?)null);
 
-        builder.OwnsOne(x => x.Attributes, b => b.ToJson());
+        builder.OwnsOne(
+            creature => creature.Attributes,
+            attributes => attributes.ToJson());
     }
 }
