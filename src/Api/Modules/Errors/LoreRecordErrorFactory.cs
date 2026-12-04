@@ -8,34 +8,20 @@ public static class LoreRecordErrorFactory
     public static ObjectResult ToObjectResult(
         this LoreRecordException exception)
     {
-        var problem = exception switch
+        var statusCode = exception switch
         {
-            LoreRecordNotFoundException error => new ProblemDetails
-            {
-                Status = StatusCodes.Status404NotFound,
-                Title = "Lore record not found",
-                Detail = error.Message
-            },
+            LoreRecordNotFoundException =>
+                StatusCodes.Status404NotFound,
 
-            LoreRecordCreatureNotFoundException error =>
-                new ProblemDetails
-                {
-                    Status = StatusCodes.Status404NotFound,
-                    Title = "Creature not found",
-                    Detail = error.Message
-                },
+            LoreRecordCreatureNotFoundException =>
+                StatusCodes.Status404NotFound,
 
-            _ => new ProblemDetails
-            {
-                Status = StatusCodes.Status500InternalServerError,
-                Title = "Internal server error",
-                Detail = "An unexpected error occurred."
-            }
+            _ => StatusCodes.Status500InternalServerError
         };
 
-        return new ObjectResult(problem)
+        return new ObjectResult(exception.Message)
         {
-            StatusCode = problem.Status
+            StatusCode = statusCode
         };
     }
 }

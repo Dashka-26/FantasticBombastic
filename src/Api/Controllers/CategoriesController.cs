@@ -1,6 +1,7 @@
 ﻿using Api.Dtos.Categories;
 using Api.Modules.Errors;
 using Application.Categories.Commands;
+using Application.Categories.Exceptions;
 using Application.Common.Interfaces.Queries;
 using Domain.Categories;
 using MediatR;
@@ -32,30 +33,16 @@ public sealed class CategoriesController(
         Guid id,
         CancellationToken cancellationToken)
     {
-        if (id == Guid.Empty)
-        {
-            return BadRequest(new ValidationProblemDetails(
-                new Dictionary<string, string[]>
-                {
-                    ["Id"] = ["Category ID must not be empty."]
-                })
-            {
-                Status = StatusCodes.Status400BadRequest
-            });
-        }
+        var categoryId = new CategoryId(id);
 
         var category = await queries.GetByIdAsync(
-            new CategoryId(id),
+            categoryId,
             cancellationToken);
 
         return category.Match<IActionResult>(
             Some: value => Ok(CategoryDto.FromDomainModel(value)),
-            None: () => NotFound(new ProblemDetails
-            {
-                Status = StatusCodes.Status404NotFound,
-                Title = "Category not found",
-                Detail = $"Category '{id}' was not found."
-            }));
+            None: () => new CategoryNotFoundException(categoryId)
+                .ToObjectResult());
     }
 
     [HttpPost]
@@ -64,7 +51,10 @@ public sealed class CategoriesController(
         CancellationToken cancellationToken)
     {
         var result = await sender.Send(
-            new CreateCategoryCommand(request.Name),
+            new CreateCategoryCommand
+            {
+                Name = request.Name
+            },
             cancellationToken);
 
         return result.Match<IActionResult>(
@@ -81,14 +71,15 @@ public sealed class CategoriesController(
         CancellationToken cancellationToken)
     {
         var result = await sender.Send(
-            new UpdateCategoryCommand(
-                new CategoryId(request.Id),
-                request.Name),
+            new UpdateCategoryCommand
+            {
+                Id = request.Id,
+                Name = request.Name
+            },
             cancellationToken);
 
         return result.Match<IActionResult>(
-            Right: category => Ok(
-                CategoryDto.FromDomainModel(category)),
+            Right: category => Ok(CategoryDto.FromDomainModel(category)),
             Left: error => error.ToObjectResult());
     }
 
@@ -98,7 +89,10 @@ public sealed class CategoriesController(
         CancellationToken cancellationToken)
     {
         var result = await sender.Send(
-            new DeleteCategoryCommand(new CategoryId(id)),
+            new DeleteCategoryCommand
+            {
+                Id = id
+            },
             cancellationToken);
 
         return result.Match<IActionResult>(

@@ -8,40 +8,23 @@ public static class CategoryErrorFactory
     public static ObjectResult ToObjectResult(
         this CategoryException exception)
     {
-        var problem = exception switch
+        var statusCode = exception switch
         {
-            CategoryAlreadyExistsException error => new ProblemDetails
-            {
-                Status = StatusCodes.Status409Conflict,
-                Title = "Category already exists",
-                Detail = error.Message
-            },
+            CategoryAlreadyExistsException =>
+                StatusCodes.Status409Conflict,
 
-            CategoryNotFoundException error => new ProblemDetails
-            {
-                Status = StatusCodes.Status404NotFound,
-                Title = "Category not found",
-                Detail = error.Message
-            },
+            CategoryNotFoundException =>
+                StatusCodes.Status404NotFound,
 
-            CategoryHasCreaturesException error => new ProblemDetails
-            {
-                Status = StatusCodes.Status409Conflict,
-                Title = "Category is in use",
-                Detail = error.Message
-            },
+            CategoryHasCreaturesException =>
+                StatusCodes.Status409Conflict,
 
-            _ => new ProblemDetails
-            {
-                Status = StatusCodes.Status500InternalServerError,
-                Title = "Internal server error",
-                Detail = "An unexpected error occurred."
-            }
+            _ => StatusCodes.Status500InternalServerError
         };
 
-        return new ObjectResult(problem)
+        return new ObjectResult(exception.Message)
         {
-            StatusCode = problem.Status
+            StatusCode = statusCode
         };
     }
 }

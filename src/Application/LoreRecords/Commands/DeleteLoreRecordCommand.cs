@@ -10,10 +10,13 @@ using Unit = LanguageExt.Unit;
 
 namespace Application.LoreRecords.Commands;
 
-public sealed record DeleteLoreRecordCommand(
-    CreatureId CreatureId,
-    LoreRecordId RecordId)
-    : IRequest<Either<LoreRecordException, Unit>>;
+public sealed record DeleteLoreRecordCommand
+    : IRequest<Either<LoreRecordException, Unit>>
+{
+    public required Guid CreatureId { get; init; }
+
+    public required Guid RecordId { get; init; }
+}
 
 public sealed class DeleteLoreRecordCommandHandler(
     ILoreRecordRepository repository,
@@ -26,11 +29,14 @@ public sealed class DeleteLoreRecordCommandHandler(
         DeleteLoreRecordCommand request,
         CancellationToken cancellationToken)
     {
+        var creatureId = new CreatureId(request.CreatureId);
+        var recordId = new LoreRecordId(request.RecordId);
+
         try
         {
             var record = await repository.GetByIdAsync(
-                request.CreatureId,
-                request.RecordId,
+                creatureId,
+                recordId,
                 cancellationToken);
 
             return await record
@@ -41,8 +47,8 @@ public sealed class DeleteLoreRecordCommandHandler(
                     None: () => Task.FromResult(
                         Left<LoreRecordException, Unit>(
                             new LoreRecordNotFoundException(
-                                request.CreatureId,
-                                request.RecordId))));
+                                creatureId,
+                                recordId))));
         }
         catch (OperationCanceledException)
             when (cancellationToken.IsCancellationRequested)
@@ -54,8 +60,8 @@ public sealed class DeleteLoreRecordCommandHandler(
             return Left<LoreRecordException, Unit>(
                 failureHandler.ForLoreRecord(
                     exception,
-                    request.CreatureId,
-                    request.RecordId));
+                    creatureId,
+                    recordId));
         }
     }
 

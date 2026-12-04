@@ -9,11 +9,15 @@ using static LanguageExt.Prelude;
 
 namespace Application.LoreRecords.Commands;
 
-public sealed record CreateLoreRecordCommand(
-    CreatureId CreatureId,
-    string AuthorName,
-    string Content)
-    : IRequest<Either<LoreRecordException, LoreRecord>>;
+public sealed record CreateLoreRecordCommand
+    : IRequest<Either<LoreRecordException, LoreRecord>>
+{
+    public required Guid CreatureId { get; init; }
+
+    public required string AuthorName { get; init; }
+
+    public required string Content { get; init; }
+}
 
 public sealed class CreateLoreRecordCommandHandler(
     ILoreRecordRepository repository,
@@ -26,19 +30,24 @@ public sealed class CreateLoreRecordCommandHandler(
         CreateLoreRecordCommand request,
         CancellationToken cancellationToken)
     {
+        var creatureId = new CreatureId(request.CreatureId);
+
         try
         {
             var creature = await repository.GetCreatureByIdAsync(
-                request.CreatureId,
+                creatureId,
                 cancellationToken);
 
             return await creature
                 .Match<Task<Either<LoreRecordException, LoreRecord>>>(
-                    Some: _ => CreateAsync(request, cancellationToken),
+                    Some: _ => CreateAsync(
+                        creatureId,
+                        request,
+                        cancellationToken),
                     None: () => Task.FromResult(
                         Left<LoreRecordException, LoreRecord>(
                             new LoreRecordCreatureNotFoundException(
-                                request.CreatureId))));
+                                creatureId))));
         }
         catch (OperationCanceledException)
             when (cancellationToken.IsCancellationRequested)
@@ -50,18 +59,19 @@ public sealed class CreateLoreRecordCommandHandler(
             return Left<LoreRecordException, LoreRecord>(
                 failureHandler.ForLoreRecord(
                     exception,
-                    request.CreatureId,
+                    creatureId,
                     LoreRecordId.Empty()));
         }
     }
 
     private async Task<Either<LoreRecordException, LoreRecord>> CreateAsync(
+        CreatureId creatureId,
         CreateLoreRecordCommand request,
         CancellationToken cancellationToken)
     {
         var record = LoreRecord.New(
             LoreRecordId.New(),
-            request.CreatureId,
+            creatureId,
             request.AuthorName,
             request.Content);
 

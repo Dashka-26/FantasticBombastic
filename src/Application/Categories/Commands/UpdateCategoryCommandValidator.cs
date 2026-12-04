@@ -1,5 +1,4 @@
-﻿using Domain.Categories;
-using FluentValidation;
+﻿using FluentValidation;
 
 namespace Application.Categories.Commands;
 
@@ -9,10 +8,7 @@ public sealed class UpdateCategoryCommandValidator
     public UpdateCategoryCommandValidator()
     {
         RuleFor(command => command.Id)
-            .Cascade(CascadeMode.Stop)
-            .NotNull()
-            .WithMessage("Category ID is required.")
-            .NotEqual(CategoryId.Empty())
+            .NotEmpty()
             .WithMessage("Category ID must not be empty.");
 
         RuleFor(command => command.Name)
@@ -20,10 +16,8 @@ public sealed class UpdateCategoryCommandValidator
             .NotEmpty()
             .WithMessage("Category name is required.")
             .MinimumLength(2)
-            .WithMessage(
-                "Category name must contain at least 2 characters.")
+            .WithMessage("Category name must contain at least 2 characters.")
             .MaximumLength(255)
-            .WithMessage(
-                "Category name must not exceed 255 characters.");
+            .WithMessage("Category name must not exceed 255 characters.");
     }
 }

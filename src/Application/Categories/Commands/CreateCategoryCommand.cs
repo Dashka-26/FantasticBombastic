@@ -8,8 +8,11 @@ using static LanguageExt.Prelude;
 
 namespace Application.Categories.Commands;
 
-public sealed record CreateCategoryCommand(string Name)
-    : IRequest<Either<CategoryException, Category>>;
+public sealed record CreateCategoryCommand
+    : IRequest<Either<CategoryException, Category>>
+{
+    public string Name { get; init; } = string.Empty;
+}
 
 public sealed class CreateCategoryCommandHandler(
     ICategoryRepository repository,
@@ -32,8 +35,7 @@ public sealed class CreateCategoryCommandHandler(
                 .Match<Task<Either<CategoryException, Category>>>(
                     Some: _ => Task.FromResult(
                         Left<CategoryException, Category>(
-                            new CategoryAlreadyExistsException(
-                                request.Name))),
+                            new CategoryAlreadyExistsException(request.Name))),
                     None: async () =>
                     {
                         var category = Category.New(
@@ -42,11 +44,9 @@ public sealed class CreateCategoryCommandHandler(
 
                         repository.Add(category);
 
-                        await repository.SaveChangesAsync(
-                            cancellationToken);
+                        await repository.SaveChangesAsync(cancellationToken);
 
-                        return Right<CategoryException, Category>(
-                            category);
+                        return Right<CategoryException, Category>(category);
                     });
         }
         catch (OperationCanceledException)

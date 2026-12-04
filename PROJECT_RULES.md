@@ -4,12 +4,13 @@
 > Цей файл є єдиним джерелом істини (Single Source of Truth) для генерації, рефакторингу та перевірки коду в проєкті `FantasticBombastic`.
 > **Категорично заборонено:**
 > 1. Використовувати Minimal APIs (тільки ASP.NET Core Controllers).
-> 2. Використовувати сирий `Guid` для ідентифікаторів сутностей у `Domain`, `Application`, `Infrastructure` (тільки строго типізовані `record`-ідентифікатори).
-> 3. Використовувати `null` замість `Option<T>` або кидати бізнес-винятки (`throw`) замість повернення `Either<TError, TResult>`.
-> 4. Додавати атрибути валідації (`[Required]`, `[MaxLength]` тощо) у DTO в шарі `Api` (уся валідація живе у `FluentValidation` в шарі `Application`).
-> 5. Використовувати `try/catch` або перевірки `if (x is null)` у контролерах шару `Api`.
-> 6. Підключати EF Core InMemory provider у тестах (тільки `Testcontainers.PostgreSql`).
-> 7. Оновлювати `LanguageExt.Core` до версії `5.x` (використовувати виключно гілку `4.4.9`).
+> 2. Використовувати сирий `Guid` для ідентифікаторів сутностей у `Domain`, `Infrastructure`, інтерфейсах `I...Queries` / `I...Repository` та внутрішній логіці обробників (сирий `Guid` дозволений лише у DTO, параметрах маршруту/query в контролерах та властивостях вхідних команд MediatR для валідації у FluentValidation з негайною конвертацією у типізований `record`-ідентифікатор всередині `Handle`).
+> 3. Створювати класи MediatR-запитів (`Get...Query : IRequest<...>`) для читання даних — `GET`-ендпоінти в контролерах викликають інтерфейси `I...Queries` напряму, а MediatR (`ISender`) використовується виключно для операцій запису (`Command`).
+> 4. Використовувати `null` замість `Option<T>` або кидати бізнес-винятки (`throw`) замість повернення `Either<TError, TResult>`.
+> 5. Додавати атрибути валідації (`[Required]`, `[MaxLength]` тощо) у DTO в шарі `Api` (уся валідація живе у `FluentValidation` в шарі `Application`).
+> 6. Використовувати `try/catch`, `if (x is null)` або `if (id == Guid.Empty)` у контролерах шару `Api`.
+> 7. Підключати EF Core InMemory provider у тестах (тільки `Testcontainers.PostgreSql`).
+> 8. Оновлювати `LanguageExt.Core` до версії `5.x` (використовувати виключно гілку `4.4.9`).
 
 ---
 
@@ -19,9 +20,9 @@
 * **Тема:** Енциклопедія фантастичних істот (*Fantastic Creatures Encyclopedia*)
 * **Назва бази даних для локальної розробки:** `fantastic-bombastic-db`
 * **Команда та IDE:**
-  * Учасники: **Дар'я** (робоча гілка `daria`) та **Назар** (робоча гілка `nazar`).
-  * Середовище розробки: **JetBrains Rider** (обоє учасників працюють у Rider; у `.gitignore` обов'язково виключені службові файли `.idea/`, `*.DotSettings.user`, `bin/`, `obj/`).
-  * Для ручного тестування API використовується вбудований HTTP-клієнт Rider (`.http` файли у `src/Api/`) або OpenAPI/Swagger UI.
+   * Учасники: **Дар'я** (робоча гілка `daria`) та **Назар** (робоча гілка `nazar`).
+   * Середовище розробки: **JetBrains Rider** (обоє учасників працюють у Rider; у `.gitignore` обов'язково виключені службові файли `.idea/`, `*.DotSettings.user`, `bin/`, `obj/`).
+   * Для ручного тестування API використовується вбудований HTTP-клієнт Rider (`.http` файли у `src/Api/`) або OpenAPI/Swagger UI.
 
 **Обов'язковий технологічний стек та версії пакетів:**
 * **Runtime:** `.NET 10`
@@ -113,7 +114,7 @@ FantasticBombastic/
 │       ├── appsettings.Test.json
 │       └── Program.cs          # Містить public partial class Program { }
 └── tests/
-    ├── Tests.Common/           # IntegrationTestWebFactory.cs, BaseIntegrationTest.cs, TestNotificationService.cs, TestExtensions.cs
+    ├── Tests.Common/           # IntegrationTestWebFactory.cs, BaseIntegrationTest.cs, TestNotificationService.cs
     ├── Tests.Data/             # CreaturesTestData.cs, CategoriesTestData.cs, RealmsTestData.cs, LoreRecordsTestData.cs
     └── Api.Tests.Integration/  # Класи інтеграційних тестів по одному на кожен контролер
 ```
@@ -164,7 +165,7 @@ FantasticBombastic/
 ### 4.2. Шар `Application`: CQRS, обробка помилок та сервіси
 
 1. **Поділ читання та запису:**
-   * Інтерфейси `I...Queries` (`ICreatureQueries`, `ICategoryQueries`, `IRealmQueries`, `ILoreRecordQueries`, `ICreatureImageQueries`) використовуються **тільки** в контролерах для `GET`-запитів. Пошук одного запису повертає `Task<Option<T>>`.
+   * Інтерфейси `I...Queries` (`ICreatureQueries`, `ICategoryQueries`, `IRealmQueries`, `ILoreRecordQueries`, `ICreatureImageQueries`) використовуються **тільки** в контролерах для `GET`-запитів. Пошук одного запису повертає `Task<Option<T>>`, списки повертають `Task<IReadOnlyList<T>>`. Окремі MediatR-запити (`Get...Query`) не створюються.
    * Інтерфейси `I...Repository` використовуються **тільки** в обробниках команд MediatR.
 2. **Команди та конвеєр валідації:**
    * Кожна операція запису оформлюється як окремий `record Command : IRequest<Either<TError, TResult>>` та `CommandHandler` в одному файлі (наприклад, `CreateCreatureCommand.cs`).
@@ -199,13 +200,13 @@ FantasticBombastic/
 ### 4.4. Шар `Api`: ендпоінти, DTO та валідація
 
 **Правила шару `Api`:**
-* Контролери отримують лише `ISender` та потрібні `I...Queries`. У контролерах заборонені `try/catch` та перевірки `if (x is null)`.
+* Контролери отримують лише `ISender` та потрібні `I...Queries`. У контролерах заборонені `try/catch` та перевірки `if (x is null)` / `if (id == Guid.Empty)`.
 * Вхідні та вихідні моделі — `record` DTO (наприклад, `CreatureDto`, `CreateCreatureDto`, `UpdateCreatureDto`) з методом `FromDomainModel(...)`. Доменні сутності ніколи не повертаються напряму.
 * Помилки перетворюються на HTTP-відповіді через extension-методи (`ToObjectResult()`):
-  * `...AlreadyExistsException`, `...HasCreaturesException` $\rightarrow$ **`409 Conflict`**
-  * `...NotFoundException`, `...CategoriesNotFoundException`, `...RealmNotFoundException` $\rightarrow$ **`404 Not Found`**
-  * `...UnhandledException` $\rightarrow$ **`500 Internal Server Error`**
-  * Помилки валідації (`ValidationException` через `ValidationExceptionFilter`) $\rightarrow$ **`400 Bad Request`** з тілом `ValidationProblemDetails`.
+   * `...AlreadyExistsException`, `...HasCreaturesException` $\rightarrow$ **`409 Conflict`**
+   * `...NotFoundException`, `...CategoriesNotFoundException`, `...RealmNotFoundException` $\rightarrow$ **`404 Not Found`**
+   * `...UnhandledException` $\rightarrow$ **`500 Internal Server Error`**
+   * Помилки валідації (`ValidationException` через `ValidationExceptionFilter`) $\rightarrow$ **`400 Bad Request`** з тілом `ValidationProblemDetails`.
 
 **Повний перелік ендпоінтів (21 маршрут):**
 
@@ -254,28 +255,140 @@ FantasticBombastic/
 
 ---
 
-### 4.5. Єдиний стандарт стилістики (за шаблоном лабораторних та контрольних робіт)
+### 4.5. Єдиний стандарт стилістики та еталонні шаблони (з лабораторних і КР)
 
 Усі модулі проєкту повинні суворо дотримуватися стилю, прийнятого на лабораторних і контрольних роботах курсу:
 
-1. **Оформлення команд MediatR:**
-    - Команди описуються як `public sealed record ...Command : IRequest<Either<TError, TResult>>` із властивостями `{ get; init; }` та примітивними типами вхідних даних (`Guid`, `string`, `int`, `bool`, `IReadOnlyList<Guid>`), а не positional records із доменними ID.
-    - Конвертація примітивних `Guid` у типізовані доменні ідентифікатори (`new CreatureId(request.Id)`) виконується всередині методу `Handle` після проходження валідації.
-2. **Валідація та контролери:**
-    - У контролерах заборонені ручні перевірки `id == Guid.Empty`, `if (x is null)` та блоки `try/catch`.
-    - Перевірка всіх ідентифікаторів виконується централізовано у валідаторах FluentValidation через `RuleFor(x => x.Id).NotEmpty()`.
-3. **Робота з `Option<T>` та `Either<L, R>` (`LanguageExt`):**
-    - Усі обробники команд будуються виключно на комбінаторах `Match`, `MatchAsync`, `BindAsync` та конструкторних хелперах `Left<...>()` / `Right<...>()`.
-    - Заборонено використовувати `.IsSome`, `.IsNone`, `.Value`, `.IfNone(() => throw ...)` або імперативні ранні виходи з перевіркою стану `Option`.
-    - Усі обробники повинні коректно прокидати `OperationCanceledException` (`catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }`).
-4. **Контракти `I...Queries`:**
-    - Методи отримання одного запису за ідентифікатором повертають `Task<Option<T>>`.
-    - Методи отримання списків (включно з вкладеними колекціями, як-от зображення чи записи істоти) повертають `Task<IReadOnlyList<T>>` без обгортання списку в `Option`.
-5. **Формат відповідей у `*ErrorFactory`:**
-    - Методи `ToObjectResult()` повертають `new ObjectResult(error.Message) { StatusCode = ... }` (`409 Conflict`, `404 Not Found`, `500 Internal Server Error`).
-    - Структурований `ValidationProblemDetails` використовується виключно для помилок валідації `400 Bad Request` у `ValidationExceptionFilter`.
+1. **Команди MediatR (тільки для запису — `POST`, `PUT`, `DELETE`):**
+   * Описуються як `public sealed record ...Command : IRequest<Either<TError, TResult>>` із властивостями `{ get; init; }` та примітивними типами вхідних даних (`Guid`, `string`, `int`, `bool`, `IReadOnlyList<Guid>`), а не positional records із доменними ID.
+   * Конвертація примітивних `Guid` у типізовані доменні ID (`new CategoryId(request.Id)`) виконується всередині методу `Handle`.
+   * Усі обробники команд будуються виключно на комбінаторах `Match`, `MatchAsync`, `BindAsync` та `Left<...>()` / `Right<...>()` (без `.IsSome`, `.IsNone`, `.Value`, `.IfNone(() => throw ...)`), а також прокидають `OperationCanceledException`:
 
-### 4.5. Шар `Tests`: вимоги до інтеграційного тестування
+   ```csharp
+   // Еталон команди, валідатора та обробника (шаблон КР):
+   public sealed record UpdateCategoryCommand : IRequest<Either<CategoryException, Category>>
+   {
+       public required Guid Id { get; init; }
+       public required string Name { get; init; }
+   }
+
+   public sealed class UpdateCategoryCommandValidator : AbstractValidator<UpdateCategoryCommand>
+   {
+       public UpdateCategoryCommandValidator()
+       {
+           RuleFor(x => x.Id).NotEmpty();
+           RuleFor(x => x.Name).NotEmpty().MinimumLength(2).MaximumLength(255);
+       }
+   }
+
+   public sealed class UpdateCategoryCommandHandler(
+       ICategoryRepository categoryRepository,
+       IWriteFailureHandler writeFailureHandler)
+       : IRequestHandler<UpdateCategoryCommand, Either<CategoryException, Category>>
+   {
+       public async Task<Either<CategoryException, Category>> Handle(
+           UpdateCategoryCommand request,
+           CancellationToken cancellationToken)
+       {
+           var categoryId = new CategoryId(request.Id);
+
+           try
+           {
+               var existingCategory = await categoryRepository.GetByIdAsync(categoryId, cancellationToken);
+
+               return await existingCategory.MatchAsync(
+                   Some: category => CheckDuplicateAndUpdateAsync(category, request.Name, cancellationToken),
+                   None: () => Left<CategoryException, Category>(new CategoryNotFoundException(categoryId)));
+           }
+           catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+           {
+               throw;
+           }
+           catch (Exception exception)
+           {
+               return Left<CategoryException, Category>(
+                   writeFailureHandler.ForCategory(exception, categoryId, request.Name));
+           }
+       }
+   }
+   ```
+
+2. **Контракти `I...Queries` (читання без MediatR):**
+   * Пошук одного запису за ID повертає `Task<Option<T>>`.
+   * Отримання списків (включно з вкладеними колекціями, як-от зображення чи записи істоти) повертає `Task<IReadOnlyList<T>>` без обгортання списку в `Option`.
+
+   ```csharp
+   // Еталон інтерфейсу читання:
+   public interface ICategoryQueries
+   {
+       Task<IReadOnlyList<Category>> GetAllAsync(CancellationToken cancellationToken);
+       Task<Option<Category>> GetByIdAsync(CategoryId id, CancellationToken cancellationToken);
+   }
+   ```
+
+3. **Контролери (`GET` напряму через `I...Queries`, запис через `ISender`):**
+   * Окремі MediatR-запити (`GetCategoryByIdQuery` тощо) не створюються.
+   * У контролерах заборонені перевірки `if (id == Guid.Empty)`, `if (x is null)` та блоки `try/catch`.
+
+   ```csharp
+   // Еталон дій контролера (шаблон КР):
+   [HttpGet("{id:guid}")]
+   public async Task<ActionResult<CategoryDto>> GetById(
+       Guid id,
+       CancellationToken cancellationToken)
+   {
+       var entity = await categoryQueries.GetByIdAsync(new CategoryId(id), cancellationToken);
+
+       return entity.Match<ActionResult<CategoryDto>>(
+           category => CategoryDto.FromDomainModel(category),
+           () => NotFound());
+   }
+
+   [HttpPut]
+   public async Task<ActionResult<CategoryDto>> Update(
+       [FromBody] UpdateCategoryDto request,
+       CancellationToken cancellationToken)
+   {
+       var command = new UpdateCategoryCommand
+       {
+           Id = request.Id,
+           Name = request.Name
+       };
+
+       var result = await sender.Send(command, cancellationToken);
+
+       return result.Match<ActionResult<CategoryDto>>(
+           category => CategoryDto.FromDomainModel(category),
+           error => error.ToObjectResult());
+   }
+   ```
+
+4. **Фабрики помилок (`*ErrorFactory`):**
+   * Повертають `new ObjectResult(error.Message) { StatusCode = ... }` (`409 Conflict`, `404 Not Found`, `500 Internal Server Error`) без `ProblemDetails` (він використовується тільки для `400 Bad Request` у `ValidationExceptionFilter`).
+
+   ```csharp
+   // Еталон фабрики помилок (шаблон КР):
+   public static class CategoryErrorFactory
+   {
+       public static ObjectResult ToObjectResult(this CategoryException error)
+       {
+           return new ObjectResult(error.Message)
+           {
+               StatusCode = error switch
+               {
+                   CategoryAlreadyExistsException or CategoryHasCreaturesException => StatusCodes.Status409Conflict,
+                   CategoryNotFoundException => StatusCodes.Status404NotFound,
+                   CategoryUnhandledException => StatusCodes.Status500InternalServerError,
+                   _ => throw new NotImplementedException("Category error handler is not implemented.")
+               }
+           };
+       }
+   }
+   ```
+
+---
+
+### 4.6. Шар `Tests`: вимоги до інтеграційного тестування
 
 1. `IntegrationTestWebFactory<Program>` запускає PostgreSQL у Docker через `Testcontainers.PostgreSql` та підміняє `INotificationService` на in-memory заглушку (`TestNotificationService`), яка зберігає надіслані сповіщення у список для перевірки в тестах.
 2. Усі тестові класи успадковують `BaseIntegrationTest` та реалізують `IAsyncLifetime`: створюють початкові дані в `InitializeAsync` через фабрики з `Tests.Data`, викликають `Context.ChangeTracker.Clear()`, а в `DisposeAsync` повністю очищають таблиці в правильному порядку (з урахуванням `Restrict` зовнішніх ключів: спочатку `LoreRecords`, `CreatureImages`, `CreatureCategories`, `Creatures`, потім `Categories` та `Realms`).
@@ -355,7 +468,7 @@ FantasticBombastic/
 Перед тим як прийняти PR партнера в `main`, рев'юер виконує три перевірки:
 1. **Локальний запуск:** підтягнути гілку партнера (`git fetch origin` $\rightarrow$ `git checkout daria` або `nazar`), виконати `dotnet build` та `dotnet test` у JetBrains Rider або терміналі — усі проєкти мають збиратися, а тести проходити без помилок.
 2. **Контроль архітектурних правил:**
-   * у контролерах немає `try/catch` та перевірок на `null`;
+   * у контролерах немає `try/catch`, `if (x is null)` та `if (id == Guid.Empty)`;
    * команди повертають `Either<TError, TResult>`, а одиночні запити `Queries` — `Option<T>`;
    * обмеження довжини полів у FluentValidation збігаються з налаштуваннями колонок у `IEntityTypeConfiguration<T>`.
 3. **Правило взаємного захисту:** якщо будь-який метод або клас партнера незрозумілий, рев'юер ставить запитання в коментарі до PR або в чаті, щоб на захисті обидва учасники могли впевнено пояснити роботу всього проєкту.

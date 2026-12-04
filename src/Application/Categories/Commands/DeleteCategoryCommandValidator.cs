@@ -1,5 +1,4 @@
-﻿using Domain.Categories;
-using FluentValidation;
+﻿using FluentValidation;
 
 namespace Application.Categories.Commands;
 
@@ -9,10 +8,7 @@ public sealed class DeleteCategoryCommandValidator
     public DeleteCategoryCommandValidator()
     {
         RuleFor(command => command.Id)
-            .Cascade(CascadeMode.Stop)
-            .NotNull()
-            .WithMessage("Category ID is required.")
-            .NotEqual(CategoryId.Empty())
+            .NotEmpty()
             .WithMessage("Category ID must not be empty.");
     }
 }
