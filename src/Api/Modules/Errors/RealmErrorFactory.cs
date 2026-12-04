@@ -8,40 +8,23 @@ public static class RealmErrorFactory
     public static ObjectResult ToObjectResult(
         this RealmException exception)
     {
-        var problem = exception switch
+        var statusCode = exception switch
         {
-            RealmAlreadyExistsException error => new ProblemDetails
-            {
-                Status = StatusCodes.Status409Conflict,
-                Title = "Realm already exists",
-                Detail = error.Message
-            },
+            RealmAlreadyExistsException =>
+                StatusCodes.Status409Conflict,
 
-            RealmNotFoundException error => new ProblemDetails
-            {
-                Status = StatusCodes.Status404NotFound,
-                Title = "Realm not found",
-                Detail = error.Message
-            },
+            RealmNotFoundException =>
+                StatusCodes.Status404NotFound,
 
-            RealmHasCreaturesException error => new ProblemDetails
-            {
-                Status = StatusCodes.Status409Conflict,
-                Title = "Realm is in use",
-                Detail = error.Message
-            },
+            RealmHasCreaturesException =>
+                StatusCodes.Status409Conflict,
 
-            _ => new ProblemDetails
-            {
-                Status = StatusCodes.Status500InternalServerError,
-                Title = "Internal server error",
-                Detail = "An unexpected error occurred."
-            }
+            _ => StatusCodes.Status500InternalServerError
         };
 
-        return new ObjectResult(problem)
+        return new ObjectResult(exception.Message)
         {
-            StatusCode = problem.Status
+            StatusCode = statusCode
         };
     }
 }

@@ -8,12 +8,17 @@ using static LanguageExt.Prelude;
 
 namespace Application.Realms.Commands;
 
-public sealed record UpdateRealmCommand(
-    RealmId Id,
-    string Name,
-    string Description,
-    RealmAttributes? Attributes = null)
-    : IRequest<Either<RealmException, Realm>>;
+public sealed record UpdateRealmCommand
+    : IRequest<Either<RealmException, Realm>>
+{
+    public required Guid Id { get; init; }
+
+    public required string Name { get; init; }
+
+    public required string Description { get; init; }
+
+    public RealmAttributes? Attributes { get; init; }
+}
 
 public sealed class UpdateRealmCommandHandler(
     IRealmRepository repository,
@@ -24,10 +29,12 @@ public sealed class UpdateRealmCommandHandler(
         UpdateRealmCommand request,
         CancellationToken cancellationToken)
     {
+        var realmId = new RealmId(request.Id);
+
         try
         {
             var realm = await repository.GetByIdAsync(
-                request.Id,
+                realmId,
                 cancellationToken);
 
             return await realm
@@ -38,7 +45,7 @@ public sealed class UpdateRealmCommandHandler(
                         cancellationToken),
                     None: () => Task.FromResult(
                         Left<RealmException, Realm>(
-                            new RealmNotFoundException(request.Id))));
+                            new RealmNotFoundException(realmId))));
         }
         catch (OperationCanceledException)
             when (cancellationToken.IsCancellationRequested)
@@ -50,7 +57,7 @@ public sealed class UpdateRealmCommandHandler(
             return Left<RealmException, Realm>(
                 failureHandler.ForRealm(
                     exception,
-                    request.Id,
+                    realmId,
                     request.Name));
         }
     }
@@ -71,8 +78,7 @@ public sealed class UpdateRealmCommandHandler(
                         ? SaveAsync(realm, request, cancellationToken)
                         : Task.FromResult(
                             Left<RealmException, Realm>(
-                                new RealmAlreadyExistsException(
-                                    request.Name))),
+                                new RealmAlreadyExistsException(request.Name))),
                 None: () => SaveAsync(
                     realm,
                     request,

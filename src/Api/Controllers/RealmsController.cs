@@ -2,6 +2,7 @@
 using Api.Modules.Errors;
 using Application.Common.Interfaces.Queries;
 using Application.Realms.Commands;
+using Application.Realms.Exceptions;
 using Domain.Realms;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -32,30 +33,16 @@ public sealed class RealmsController(
         Guid id,
         CancellationToken cancellationToken)
     {
-        if (id == Guid.Empty)
-        {
-            return BadRequest(new ValidationProblemDetails(
-                new Dictionary<string, string[]>
-                {
-                    ["Id"] = ["Realm ID must not be empty."]
-                })
-            {
-                Status = StatusCodes.Status400BadRequest
-            });
-        }
+        var realmId = new RealmId(id);
 
         var realm = await queries.GetByIdAsync(
-            new RealmId(id),
+            realmId,
             cancellationToken);
 
         return realm.Match<IActionResult>(
             Some: value => Ok(RealmDto.FromDomainModel(value)),
-            None: () => NotFound(new ProblemDetails
-            {
-                Status = StatusCodes.Status404NotFound,
-                Title = "Realm not found",
-                Detail = $"Realm '{id}' was not found."
-            }));
+            None: () => new RealmNotFoundException(realmId)
+                .ToObjectResult());
     }
 
     [HttpPost]
@@ -64,10 +51,12 @@ public sealed class RealmsController(
         CancellationToken cancellationToken)
     {
         var result = await sender.Send(
-            new CreateRealmCommand(
-                request.Name,
-                request.Description,
-                request.Attributes?.ToDomainModel()),
+            new CreateRealmCommand
+            {
+                Name = request.Name,
+                Description = request.Description,
+                Attributes = request.Attributes?.ToDomainModel()
+            },
             cancellationToken);
 
         return result.Match<IActionResult>(
@@ -84,11 +73,13 @@ public sealed class RealmsController(
         CancellationToken cancellationToken)
     {
         var result = await sender.Send(
-            new UpdateRealmCommand(
-                new RealmId(request.Id),
-                request.Name,
-                request.Description,
-                request.Attributes?.ToDomainModel()),
+            new UpdateRealmCommand
+            {
+                Id = request.Id,
+                Name = request.Name,
+                Description = request.Description,
+                Attributes = request.Attributes?.ToDomainModel()
+            },
             cancellationToken);
 
         return result.Match<IActionResult>(
@@ -102,7 +93,10 @@ public sealed class RealmsController(
         CancellationToken cancellationToken)
     {
         var result = await sender.Send(
-            new DeleteRealmCommand(new RealmId(id)),
+            new DeleteRealmCommand
+            {
+                Id = id
+            },
             cancellationToken);
 
         return result.Match<IActionResult>(

@@ -8,11 +8,15 @@ using static LanguageExt.Prelude;
 
 namespace Application.Realms.Commands;
 
-public sealed record CreateRealmCommand(
-    string Name,
-    string Description,
-    RealmAttributes? Attributes = null)
-    : IRequest<Either<RealmException, Realm>>;
+public sealed record CreateRealmCommand
+    : IRequest<Either<RealmException, Realm>>
+{
+    public required string Name { get; init; }
+
+    public required string Description { get; init; }
+
+    public RealmAttributes? Attributes { get; init; }
+}
 
 public sealed class CreateRealmCommandHandler(
     IRealmRepository repository,

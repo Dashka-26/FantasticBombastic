@@ -9,8 +9,11 @@ using Unit = LanguageExt.Unit;
 
 namespace Application.Realms.Commands;
 
-public sealed record DeleteRealmCommand(RealmId Id)
-    : IRequest<Either<RealmException, Unit>>;
+public sealed record DeleteRealmCommand
+    : IRequest<Either<RealmException, Unit>>
+{
+    public required Guid Id { get; init; }
+}
 
 public sealed class DeleteRealmCommandHandler(
     IRealmRepository repository,
@@ -21,10 +24,12 @@ public sealed class DeleteRealmCommandHandler(
         DeleteRealmCommand request,
         CancellationToken cancellationToken)
     {
+        var realmId = new RealmId(request.Id);
+
         try
         {
             var realm = await repository.GetByIdAsync(
-                request.Id,
+                realmId,
                 cancellationToken);
 
             return await realm
@@ -34,7 +39,7 @@ public sealed class DeleteRealmCommandHandler(
                         cancellationToken),
                     None: () => Task.FromResult(
                         Left<RealmException, Unit>(
-                            new RealmNotFoundException(request.Id))));
+                            new RealmNotFoundException(realmId))));
         }
         catch (OperationCanceledException)
             when (cancellationToken.IsCancellationRequested)
@@ -44,7 +49,7 @@ public sealed class DeleteRealmCommandHandler(
         catch (Exception exception)
         {
             return Left<RealmException, Unit>(
-                failureHandler.ForRealm(exception, request.Id));
+                failureHandler.ForRealm(exception, realmId));
         }
     }
 

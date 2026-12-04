@@ -1,5 +1,4 @@
-﻿using Domain.Realms;
-using FluentValidation;
+﻿using FluentValidation;
 
 namespace Application.Realms.Commands;
 
@@ -9,10 +8,7 @@ public sealed class DeleteRealmCommandValidator
     public DeleteRealmCommandValidator()
     {
         RuleFor(command => command.Id)
-            .Cascade(CascadeMode.Stop)
-            .NotNull()
-            .WithMessage("Realm ID is required.")
-            .NotEqual(RealmId.Empty())
+            .NotEmpty()
             .WithMessage("Realm ID must not be empty.");
     }
 }

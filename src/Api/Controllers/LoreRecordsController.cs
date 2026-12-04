@@ -4,7 +4,7 @@ using Application.Common.Interfaces.Queries;
 using Application.LoreRecords.Commands;
 using Application.LoreRecords.Exceptions;
 using Domain.Creatures;
-using Domain.LoreRecords;
+using LanguageExt;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
@@ -14,36 +14,34 @@ namespace Api.Controllers;
 [Route("creatures/{creatureId:guid}/records")]
 public sealed class LoreRecordsController(
     ISender sender,
-    ILoreRecordQueries queries) : ControllerBase
+    ILoreRecordQueries queries,
+    ICreatureQueries creatureQueries) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> GetAll(
         Guid creatureId,
         CancellationToken cancellationToken)
     {
-        if (creatureId == Guid.Empty)
-        {
-            return BadRequest(new ValidationProblemDetails(
-                new Dictionary<string, string[]>
-                {
-                    ["CreatureId"] = ["Creature ID must not be empty."]
-                })
-            {
-                Status = StatusCodes.Status400BadRequest
-            });
-        }
+        var id = new CreatureId(creatureId);
 
-        var records = await queries.GetByCreatureIdAsync(
-            new CreatureId(creatureId),
+        var creature = await creatureQueries.GetByIdAsync(
+            id,
             cancellationToken);
 
-        return records.Match<IActionResult>(
-            Some: values => Ok(
-                values
+        return await creature.MatchAsync<Creature, IActionResult>(
+            Some: async _ =>
+            {
+                var records = await queries.GetByCreatureIdAsync(
+                    id,
+                    cancellationToken);
+
+                var response = records
                     .Select(LoreRecordDto.FromDomainModel)
-                    .ToArray()),
-            None: () => new LoreRecordCreatureNotFoundException(
-                    new CreatureId(creatureId))
+                    .ToArray();
+
+                return Ok(response);
+            },
+            None: () => new LoreRecordCreatureNotFoundException(id)
                 .ToObjectResult());
     }
 
@@ -54,10 +52,12 @@ public sealed class LoreRecordsController(
         CancellationToken cancellationToken)
     {
         var result = await sender.Send(
-            new CreateLoreRecordCommand(
-                new CreatureId(creatureId),
-                request.AuthorName,
-                request.Content),
+            new CreateLoreRecordCommand
+            {
+                CreatureId = creatureId,
+                AuthorName = request.AuthorName,
+                Content = request.Content
+            },
             cancellationToken);
 
         return result.Match<IActionResult>(
@@ -74,9 +74,11 @@ public sealed class LoreRecordsController(
         CancellationToken cancellationToken)
     {
         var result = await sender.Send(
-            new DeleteLoreRecordCommand(
-                new CreatureId(creatureId),
-                new LoreRecordId(recordId)),
+            new DeleteLoreRecordCommand
+            {
+                CreatureId = creatureId,
+                RecordId = recordId
+            },
             cancellationToken);
 
         return result.Match<IActionResult>(

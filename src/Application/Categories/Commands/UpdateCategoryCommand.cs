@@ -8,8 +8,13 @@ using static LanguageExt.Prelude;
 
 namespace Application.Categories.Commands;
 
-public sealed record UpdateCategoryCommand(CategoryId Id, string Name)
-    : IRequest<Either<CategoryException, Category>>;
+public sealed record UpdateCategoryCommand
+    : IRequest<Either<CategoryException, Category>>
+{
+    public Guid Id { get; init; }
+
+    public string Name { get; init; } = string.Empty;
+}
 
 public sealed class UpdateCategoryCommandHandler(
     ICategoryRepository repository,
@@ -22,10 +27,12 @@ public sealed class UpdateCategoryCommandHandler(
         UpdateCategoryCommand request,
         CancellationToken cancellationToken)
     {
+        var categoryId = new CategoryId(request.Id);
+
         try
         {
             var category = await repository.GetByIdAsync(
-                request.Id,
+                categoryId,
                 cancellationToken);
 
             return await category
@@ -36,7 +43,7 @@ public sealed class UpdateCategoryCommandHandler(
                         cancellationToken),
                     None: () => Task.FromResult(
                         Left<CategoryException, Category>(
-                            new CategoryNotFoundException(request.Id))));
+                            new CategoryNotFoundException(categoryId))));
         }
         catch (OperationCanceledException)
             when (cancellationToken.IsCancellationRequested)
@@ -48,7 +55,7 @@ public sealed class UpdateCategoryCommandHandler(
             return Left<CategoryException, Category>(
                 failureHandler.ForCategory(
                     exception,
-                    request.Id,
+                    categoryId,
                     request.Name));
         }
     }
