@@ -4,6 +4,7 @@ using Application.Common.Interfaces.Services;
 using Infrastructure.Persistence;
 using Infrastructure.Persistence.Repositories;
 using Infrastructure.Services;
+using Infrastructure.Settings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,6 +27,9 @@ public static class ConfigureInfrastructureServices
                 .UseNpgsql(connectionString)
                 .UseSnakeCaseNamingConvention());
 
+        services.Configure<StorageSettings>(
+            configuration.GetSection(StorageSettings.SectionName));
+
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<ICategoryQueries, CategoryQueries>();
 
@@ -35,7 +39,15 @@ public static class ConfigureInfrastructureServices
         services.AddScoped<ILoreRecordRepository, LoreRecordRepository>();
         services.AddScoped<ILoreRecordQueries, LoreRecordQueries>();
 
+        services.AddScoped<ICreatureRepository, CreatureRepository>();
+        services.AddScoped<ICreatureQueries, CreatureQueries>();
+
         services.AddScoped<IWriteFailureHandler, WriteFailureHandler>();
+        services.AddScoped<INotificationService, NotificationService>();
+        services.AddScoped<IFileStorageService, FileStorageService>();
+        
+        services.AddScoped<ICreatureImageRepository, CreatureImageRepository>();
+        services.AddScoped<ICreatureImageQueries, CreatureImageQueries>();
 
         return services;
     }
