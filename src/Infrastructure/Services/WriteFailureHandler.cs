@@ -3,6 +3,8 @@ using Application.Common.Interfaces.Services;
 using Application.LoreRecords.Exceptions;
 using Application.Realms.Exceptions;
 using Application.Creatures.Exceptions;
+using Application.CreatureImages.Exceptions;
+using Domain.CreatureImages;
 using Domain.Categories;
 using Domain.Creatures;
 using Domain.LoreRecords;
@@ -173,5 +175,35 @@ public sealed class WriteFailureHandler(
             creatureId.Value);
 
         return new CreatureUnhandledException(exception);
+    }
+    
+    public CreatureImageException ForCreatureImage(
+        Exception exception,
+        CreatureId creatureId,
+        CreatureImageId imageId)
+    {
+        if (exception is DbUpdateException
+            {
+                InnerException: PostgresException postgres
+            }
+            && postgres.SqlState == PostgresErrorCodes.ForeignKeyViolation
+            && postgres.ConstraintName == "fk_creature_images_creatures_creature_id")
+        {
+            return new CreatureImageCreatureNotFoundException(creatureId);
+        }
+
+        if (exception is DbUpdateConcurrencyException
+            && imageId != CreatureImageId.Empty())
+        {
+            return new CreatureImageNotFoundException(creatureId, imageId);
+        }
+
+        logger.LogError(
+            exception,
+            "Unexpected failure while writing image {ImageId} for creature {CreatureId}.",
+            imageId.Value,
+            creatureId.Value);
+
+        return new CreatureImageUnhandledException(exception);
     }
 }

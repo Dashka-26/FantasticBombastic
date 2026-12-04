@@ -45,6 +45,9 @@ public static class ConfigureInfrastructureServices
         services.AddScoped<IWriteFailureHandler, WriteFailureHandler>();
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IFileStorageService, FileStorageService>();
+        
+        services.AddScoped<ICreatureImageRepository, CreatureImageRepository>();
+        services.AddScoped<ICreatureImageQueries, CreatureImageQueries>();
 
         return services;
     }
