@@ -2,6 +2,7 @@
 using Application.Common.Interfaces.Services;
 using Application.LoreRecords.Exceptions;
 using Application.Realms.Exceptions;
+using Application.Creatures.Exceptions;
 using Domain.Categories;
 using Domain.Creatures;
 using Domain.LoreRecords;
@@ -127,5 +128,50 @@ public sealed class WriteFailureHandler(
             creatureId.Value);
 
         return new LoreRecordUnhandledException(exception);
+    }
+    public CreatureException ForCreature(
+        Exception exception,
+        CreatureId creatureId,
+        string? title = null,
+        RealmId? realmId = null)
+    {
+        if (exception is DbUpdateException
+            {
+                InnerException: PostgresException postgres
+            })
+        {
+            if (postgres.SqlState == PostgresErrorCodes.UniqueViolation
+                && postgres.ConstraintName == "ix_creatures_title"
+                && title is not null)
+            {
+                return new CreatureAlreadyExistsException(title);
+            }
+
+            if (postgres.SqlState == PostgresErrorCodes.ForeignKeyViolation
+                && postgres.ConstraintName == "fk_creatures_realms_realm_id"
+                && realmId is not null)
+            {
+                return new CreatureRealmNotFoundException(realmId);
+            }
+
+            if (postgres.SqlState == PostgresErrorCodes.ForeignKeyViolation
+                && postgres.ConstraintName == "fk_creature_categories_categories_category_id")
+            {
+                return new CreatureCategoriesNotFoundException(Array.Empty<CategoryId>());
+            }
+        }
+
+        if (exception is DbUpdateConcurrencyException
+            && creatureId != CreatureId.Empty())
+        {
+            return new CreatureNotFoundException(creatureId);
+        }
+
+        logger.LogError(
+            exception,
+            "Unexpected failure while writing creature {CreatureId}.",
+            creatureId.Value);
+
+        return new CreatureUnhandledException(exception);
     }
 }

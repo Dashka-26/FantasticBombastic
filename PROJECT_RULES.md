@@ -254,6 +254,27 @@ FantasticBombastic/
 
 ---
 
+### 4.5. Єдиний стандарт стилістики (за шаблоном лабораторних та контрольних робіт)
+
+Усі модулі проєкту повинні суворо дотримуватися стилю, прийнятого на лабораторних і контрольних роботах курсу:
+
+1. **Оформлення команд MediatR:**
+    - Команди описуються як `public sealed record ...Command : IRequest<Either<TError, TResult>>` із властивостями `{ get; init; }` та примітивними типами вхідних даних (`Guid`, `string`, `int`, `bool`, `IReadOnlyList<Guid>`), а не positional records із доменними ID.
+    - Конвертація примітивних `Guid` у типізовані доменні ідентифікатори (`new CreatureId(request.Id)`) виконується всередині методу `Handle` після проходження валідації.
+2. **Валідація та контролери:**
+    - У контролерах заборонені ручні перевірки `id == Guid.Empty`, `if (x is null)` та блоки `try/catch`.
+    - Перевірка всіх ідентифікаторів виконується централізовано у валідаторах FluentValidation через `RuleFor(x => x.Id).NotEmpty()`.
+3. **Робота з `Option<T>` та `Either<L, R>` (`LanguageExt`):**
+    - Усі обробники команд будуються виключно на комбінаторах `Match`, `MatchAsync`, `BindAsync` та конструкторних хелперах `Left<...>()` / `Right<...>()`.
+    - Заборонено використовувати `.IsSome`, `.IsNone`, `.Value`, `.IfNone(() => throw ...)` або імперативні ранні виходи з перевіркою стану `Option`.
+    - Усі обробники повинні коректно прокидати `OperationCanceledException` (`catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }`).
+4. **Контракти `I...Queries`:**
+    - Методи отримання одного запису за ідентифікатором повертають `Task<Option<T>>`.
+    - Методи отримання списків (включно з вкладеними колекціями, як-от зображення чи записи істоти) повертають `Task<IReadOnlyList<T>>` без обгортання списку в `Option`.
+5. **Формат відповідей у `*ErrorFactory`:**
+    - Методи `ToObjectResult()` повертають `new ObjectResult(error.Message) { StatusCode = ... }` (`409 Conflict`, `404 Not Found`, `500 Internal Server Error`).
+    - Структурований `ValidationProblemDetails` використовується виключно для помилок валідації `400 Bad Request` у `ValidationExceptionFilter`.
+
 ### 4.5. Шар `Tests`: вимоги до інтеграційного тестування
 
 1. `IntegrationTestWebFactory<Program>` запускає PostgreSQL у Docker через `Testcontainers.PostgreSql` та підміняє `INotificationService` на in-memory заглушку (`TestNotificationService`), яка зберігає надіслані сповіщення у список для перевірки в тестах.

@@ -1,4 +1,5 @@
 ﻿using Application.Categories.Exceptions;
+using Application.Creatures.Exceptions;
 using Application.LoreRecords.Exceptions;
 using Application.Realms.Exceptions;
 using Domain.Categories;
@@ -24,4 +25,10 @@ public interface IWriteFailureHandler
         Exception exception,
         CreatureId creatureId,
         LoreRecordId recordId);
+
+    CreatureException ForCreature(
+        Exception exception,
+        CreatureId creatureId,
+        string? title = null,
+        RealmId? realmId = null);
 }
