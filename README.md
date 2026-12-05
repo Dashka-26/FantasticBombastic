@@ -49,7 +49,7 @@ REST API для ведення енциклопедії фантастичних
    dotnet run --project src/Api
    ```
 3. **Відкрити документацію Swagger UI:**
-   Перейдіть у браузері за адресою, вказаною в консолі після запуску (зазвичай `http://localhost:5000/swagger` або `https://localhost:5001/swagger`).
+   Після запуску через `dotnet run --project src/Api` відкрийте `http://localhost:5189/swagger`. Якщо профіль запуску або порт змінено, використайте адресу з повідомлення `Now listening on` у консолі та додайте `/swagger`.
 
 ---
 
