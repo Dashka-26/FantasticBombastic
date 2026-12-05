@@ -48,8 +48,14 @@ public sealed class CreatureImagesControllerTests : BaseIntegrationTest
 
     public override async Task DisposeAsync()
     {
-        await base.DisposeAsync();
-        await ClearDatabaseAsync();
+        try
+        {
+            await ClearDatabaseAsync();
+        }
+        finally
+        {
+            await base.DisposeAsync();
+        }
     }
 
     [Fact]
